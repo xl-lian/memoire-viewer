@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://memoire.kagglegoose-push.workers.dev http://localhost:8787; base-uri 'none'; form-action 'none'">
+<meta name="memoire-server" content="https://memoire.kagglegoose-push.workers.dev">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Memoire</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<main id="gate" class="gate" hidden>
+  <form id="login" class="gate-form">
+    <h1>Memoire</h1>
+    <p class="lede">输入协议码，查看 agent 共用的记忆。</p>
+    <label for="code">协议码</label>
+    <div class="code-field">
+      <input id="code" type="password" autocomplete="current-password" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="MMR-" aria-describedby="login-error" required>
+      <button type="button" id="reveal" class="quiet" aria-pressed="false">显示</button>
+    </div>
+    <p id="login-error" class="error" role="alert"></p>
+    <label class="check"><input id="remember" type="checkbox"> 在这台设备上保持登录</label>
+    <button type="submit" id="submit" class="primary">进入</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header class="bar">
+    <span class="brand">Memoire</span>
+    <input id="query" type="search" placeholder="搜索内容、项目或 id" aria-label="搜索记忆" autocomplete="off">
+    <button type="button" id="refresh" class="quiet">刷新</button>
+    <button type="button" id="lock" class="quiet">退出</button>
+  </header>
+  <div class="layout">
+    <nav id="projects" class="projects" aria-label="项目"></nav>
+    <main class="content">
+      <p id="status" class="status" role="status"></p>
+      <p id="dream" class="dream" hidden></p>
+      <section id="notes-section" aria-labelledby="notes-title">
+        <h2 id="notes-title">短期笔记 <span id="notes-count" class="count"></span></h2>
+        <ul id="notes" class="items"></ul>
+      </section>
+      <section id="memories-section" aria-labelledby="memories-title">
+        <h2 id="memories-title">长期记忆 <span id="memories-count" class="count"></span></h2>
+        <ul id="memories" class="items"></ul>
+      </section>
+      <p id="empty" class="empty" hidden></p>
+    </main>
+  </div>
+</div>
+
+<noscript>需要启用 JavaScript 才能查看记忆。</noscript>
+</body>
+</html>
