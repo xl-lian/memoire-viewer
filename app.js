@@ -138,6 +138,8 @@ document.addEventListener("visibilitychange", () => {
 const clean = (text) => String(text).replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g, "");
 const day = (ms) => new Date(ms).toLocaleDateString("sv-SE");
 const clock = (ms) => new Date(ms).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+const daysAgo = (ms) => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ms).setHours(0, 0, 0, 0)) / 86400000);
+const friendlyDay = (ms) => ["今天", "昨天"][daysAgo(ms)] ?? day(ms);
 const projectName = (name) => clean(name) || "全局";
 
 function element(tag, className, text) {
@@ -157,12 +159,29 @@ function timeLeft(ms) {
   return hours <= 0 ? "已过期" : hours < 48 ? `${hours} 小时后过期` : `${Math.floor(hours / 24)} 天后过期`;
 }
 
-function itemRow(item, tags) {
+/** How much of a note's life is left, so the ones about to disappear stand out. */
+function lifeBar(note) {
+  const left = Math.min(1, Math.max(0, (note.expires_at - Date.now()) / (note.expires_at - note.created_at)));
+  const bar = element("span", "life");
+  const fill = element("span");
+  fill.style.width = `${Math.max(left * 100, 4)}%`;
+  bar.setAttribute("aria-hidden", "true");
+  bar.append(fill);
+  const label = element("span", left < 0.2 ? "expiry soon" : "expiry");
+  label.append(bar, timeLeft(note.expires_at));
+  return label;
+}
+
+function itemRow(item, { badges = [], tags = [], extra }) {
   const row = element("li");
+  const head = element("div", "head");
+  if (project === null) head.append(element("span", "project", projectName(item.project)));
+  for (const badge of badges) if (badge) head.append(element("span", "badge", clean(badge)));
+  if (extra) head.append(extra);
   const meta = element("div", "meta");
-  if (project === null) meta.append(element("span", "strong", projectName(item.project)));
   for (const tag of tags) if (tag) meta.append(element("span", "", clean(tag)));
   meta.append(element("span", "id", item.id));
+  if (head.childNodes.length) row.append(head);
   row.append(element("div", "text", clean(item.content)), meta);
   return row;
 }
@@ -197,15 +216,27 @@ function render() {
   const shown = (items) => items.filter((item) => (project === null || item.project === project) && matches(item));
   const notes = shown(data.notes);
   const memories = shown(data.memories);
-  $("notes").replaceChildren(...notes.map((note) => itemRow(note, [note.keep === "ephemeral" && "临时", SOURCE[note.source_kind] ?? note.source_kind, note.client, `${day(note.created_at)} ${clock(note.created_at)}`, timeLeft(note.expires_at)])));
-  $("memories").replaceChildren(...memories.map((memory) => itemRow(memory, [memory.pinned && "置顶", KIND[memory.kind] ?? memory.kind, SOURCE[memory.source_kind] ?? memory.source_kind, memory.client, `${day(memory.updated_at)} 更新`, memory.revision > 1 && `第 ${memory.revision} 版`])));
+  $("notes").replaceChildren(...notes.map((note) => itemRow(note, {
+    badges: [note.keep === "ephemeral" && "临时"],
+    tags: [note.client, SOURCE[note.source_kind] ?? note.source_kind, `${friendlyDay(note.created_at)} ${clock(note.created_at)}`],
+    extra: lifeBar(note),
+  })));
+  $("memories").replaceChildren(...memories.map((memory) => itemRow(memory, {
+    badges: [KIND[memory.kind] ?? memory.kind, memory.pinned && "置顶"],
+    tags: [memory.client, SOURCE[memory.source_kind] ?? memory.source_kind, `${friendlyDay(memory.updated_at)} 更新`, memory.revision > 1 && `第 ${memory.revision} 版`],
+  })));
   $("notes-count").textContent = notes.length;
   $("memories-count").textContent = memories.length;
   $("notes-section").hidden = !notes.length;
-  $("memories-section").hidden = !memories.length;
+  // Before the first dream there are only notes; say so instead of leaving the section out
+  const waiting = notes.length > 0 && !data.memories.length;
+  $("memories-hint").hidden = !waiting;
+  $("memories").hidden = !memories.length;
+  $("memories-section").hidden = !memories.length && !waiting;
 
   const { dream } = data;
   $("dream").hidden = !dream;
+  $("dream").classList.toggle("held", dream?.state === "held");
   if (dream) $("dream").textContent = dream.state === "held"
     ? `有一场改动较大的梦在等你确认，在电脑上运行 pnpm dream:apply ${dream.id}`
     : `最近一次整理（${day(dream.finished_at)}）：${clean(dream.summary ?? "没有摘要")}`;
